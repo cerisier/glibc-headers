@@ -23,11 +23,9 @@ Build explicit versions with Docker:
 bash build_all.sh 2.17 2.27
 ```
 
-Each `headers/<version>/<target>` directory contains `include/`, the upstream `LICENSES` and `COPYING*` files, and `GLIBC_COMMIT` with the commit checked out before `apply_patches.sh`. Both archive layouts include these files. Rebuild older outputs before archiving.
+Each `headers/<version>/<target>` directory contains `include/`, the upstream `LICENSES` and `COPYING*` files, and `GLIBC_COMMIT` with the commit checked out before `apply_patches.sh`. Both archive layouts include these files.
 
-`build_all.sh` rejects existing version directories. Within a glibc checkout, `build.sh` reuses installed headers only when `GLIBC_COMMIT` matches the current checkout. It moves stale builds and installs under `build/<version>/` before rebuilding.
-
-With no arguments, `build_all.sh` and `archive.sh` select versions added in the unstaged diff of `glibc_versions.txt`; use explicit versions after committing that file or when refreshing the kernel pin.
+`build_all.sh` rejects existing version directories. With no arguments, `build_all.sh` and `archive.sh` select versions added in the unstaged diff of `glibc_versions.txt`. Use explicit versions after committing that file or when refreshing the kernel pin.
 
 From a separate publishing checkout containing the generated `headers/<version>` directories:
 
