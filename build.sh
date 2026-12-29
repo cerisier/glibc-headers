@@ -6,6 +6,7 @@ KERNEL_HEADERS_BASE_DIR=${KERNEL_HEADERS_BASE_DIR:-"/dev/null"}
 GLIBC_VERSION=${1:-"2.38"}
 
 SRC_DIR=$(pwd)
+GLIBC_COMMIT=$(git rev-parse --verify HEAD)
 BUILD_ROOT=$(pwd)/build/$GLIBC_VERSION
 OUTPUT_ROOT=$(pwd)/headers/$GLIBC_VERSION
 
@@ -95,6 +96,10 @@ EOF
     MAKE_FLAGS+=(CXX=)
   fi
   make CC="${CROSS_CC}" CXX="${CROSS_CXX}" ARCH=${KERNEL_ARCH} BUILD_CC="${HOST_CC:-clang-20}" "${MAKE_FLAGS[@]}" cross-compiling=yes install-headers
+
+  # Keep COPYING.LIB as a relative symlink on glibc 2.43 and newer.
+  cp -P "${SRC_DIR}/LICENSES" "${SRC_DIR}"/COPYING* "${OUTPUT_DIR}/"
+  printf '%s\n' "${GLIBC_COMMIT}" > "${OUTPUT_DIR}/GLIBC_COMMIT"
 
   touch "${OUTPUT_DIR}/include/gnu/stubs.h"
   touch "${OUTPUT_DIR}/include/bits/stdio_lim.h"
