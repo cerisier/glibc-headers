@@ -6,8 +6,15 @@ KERNEL_HEADERS_BASE_DIR=${KERNEL_HEADERS_BASE_DIR:-"/dev/null"}
 GLIBC_VERSION=${1:-"2.38"}
 
 SRC_DIR=$(pwd)
+GLIBC_COMMIT=$(git rev-parse --verify HEAD)
 BUILD_ROOT=$(pwd)/build/$GLIBC_VERSION
 OUTPUT_ROOT=$(pwd)/headers/$GLIBC_VERSION
+
+function install_notices() {
+  # Keep COPYING.LIB as a relative symlink on glibc 2.43 and newer.
+  cp -P "${SRC_DIR}/LICENSES" "${SRC_DIR}"/COPYING* "${OUTPUT_DIR}/"
+  printf '%s\n' "${GLIBC_COMMIT}" > "${OUTPUT_DIR}/GLIBC_COMMIT"
+}
 
 function process_target() {
   TARGET=$1
@@ -33,16 +40,25 @@ function process_target() {
   echo "Processing target: $TARGET"
   echo "=============================="
 
-  # Create build and output directories
   BUILD_DIR="${BUILD_ROOT}/${TARGET}"
   OUTPUT_DIR="${OUTPUT_ROOT}/${TARGET}"
-  mkdir -p "${BUILD_DIR}" "${OUTPUT_DIR}"
 
-  if [[ -f "${OUTPUT_DIR}/include/gnu/stubs.h" ]]; then
+  if [[ -f "${OUTPUT_DIR}/include/gnu/stubs.h" && -f "${OUTPUT_DIR}/GLIBC_COMMIT" &&
+        $(<"${OUTPUT_DIR}/GLIBC_COMMIT") == "${GLIBC_COMMIT}" ]]; then
     echo "Headers already installed for ${TARGET}, skipping..."
+    install_notices
     return
   fi
 
+  # An older or incomplete install can contain headers absent from this revision.
+  # Keep stale files outside headers/ so the aggregate archive excludes them.
+  mkdir -p "${BUILD_ROOT}"
+  for dir in "${BUILD_DIR}" "${OUTPUT_DIR}"; do
+    if [[ -d "$dir" ]]; then
+      mv "$dir" "$(mktemp -d "${BUILD_ROOT}/stale.XXXXXXXX")"
+    fi
+  done
+  mkdir -p "${BUILD_DIR}" "${OUTPUT_DIR}"
   cd "${BUILD_DIR}"
 
   echo "Configuring glibc for ${TARGET}..."
@@ -98,6 +114,7 @@ EOF
 
   touch "${OUTPUT_DIR}/include/gnu/stubs.h"
   touch "${OUTPUT_DIR}/include/bits/stdio_lim.h"
+  install_notices
 
   echo "Headers installed in ${OUTPUT_DIR}"
 }
